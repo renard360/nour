@@ -175,6 +175,47 @@ input[type=range]{width:100%;accent-color:var(--or);height:32px}
 .pas button{width:44px;height:44px;border-radius:50%;border:1px solid var(--or-sombre);text-align:center;font-size:20px;color:var(--or-clair)}
 .pas output{min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
 
+/* widgets de prière */
+.widgets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.widget{position:relative;display:block;aspect-ratio:1;min-width:0;padding:14px;border-radius:26px;overflow:hidden;text-decoration:none;color:var(--ivoire);background:linear-gradient(160deg,var(--w1),var(--w2));box-shadow:inset 0 0 0 1px var(--trait),0 8px 22px var(--w-ombre)}
+:root{--w1:#14392a;--w2:#0a1f16;--w-ombre:rgba(0,0,0,.35)}
+:root[data-theme=clair]{--w1:#fffefa;--w2:#f3eedc;--w-ombre:rgba(70,55,15,.12)}
+.widget p{line-height:1.25}.widget .doux{font-size:14px}
+.etiquette{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;color:var(--or-clair)}
+.etiquette svg{width:18px;height:18px}.date .etiquette{text-transform:capitalize}
+.widget.large{grid-column:1/-1;aspect-ratio:auto;padding:18px 16px 14px;color:#fff8e6;box-shadow:0 10px 26px var(--w-ombre)}
+.ciel-w .etiquette{color:inherit;opacity:.9}
+.ciel-w{background:linear-gradient(170deg,#04120c 0,#0c3324 62%,#1c5a41 100%)}
+.ciel-w[data-ciel=aube]{background:linear-gradient(172deg,#0a2b22 0,#1f5a45 48%,#8a6a35 100%)}
+.ciel-w[data-ciel=jour]{background:linear-gradient(172deg,#0f5239 0,#1b6e4e 55%,#4b7a45 100%)}
+.ciel-w[data-ciel=apresmidi]{background:linear-gradient(172deg,#14553c 0,#3f6b3c 52%,#91702f 100%)}
+.ciel-w[data-ciel=soir]{background:linear-gradient(172deg,#0a2a20 0,#4d4526 50%,#9a5a2b 100%)}
+.etoiles{position:absolute;inset:0;width:100%;height:100%;fill:#f4dc9f;opacity:0}
+[data-ciel=nuit] .etoiles{opacity:.8}[data-ciel=aube] .etoiles{opacity:.3}
+.widget .haut{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.w-nom{font:600 32px/1.15 "El Messiri",serif;margin-top:3px}
+.droite{text-align:right}.w-heure{font-size:38px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1!important;margin-bottom:5px}
+.w-heures{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin:20px -6px 0}
+.w-heures div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:15px;font-size:13px;line-height:1.2}
+.w-heures b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.w-heures .passee{opacity:.68}.w-heures .active{background:#f4dc9f;color:#1d1503}
+.jauge{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);fill:none}
+.jauge .fond{stroke:var(--creux);stroke-width:9}.jauge .arc{stroke:var(--or);stroke-width:9;stroke-linecap:round}
+.jauge .trait{stroke:var(--or-sombre);stroke-width:1.2}.jauge text{font:600 11px "Source Sans 3",sans-serif;fill:var(--sauge);text-anchor:middle}
+.jauge .aiguille{fill:var(--or)}.jauge .contre{fill:var(--creux)}.jauge .moyeu{fill:var(--w2);stroke:var(--or);stroke-width:1.5}
+.dans{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.dans svg{color:var(--or-clair);width:26px;height:26px;margin-bottom:2px}
+.dans b{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}.dans .deg{font-size:17px}
+.coin{position:absolute;left:14px;top:12px;font-size:14px;font-weight:600;color:var(--or-clair)}
+.w-moyen{font-size:29px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.soleil>svg{display:block;width:calc(100% + 28px);margin:2px -14px 0}.soleil>.doux{position:absolute;left:14px;bottom:12px}
+.courbe{fill:none;stroke:var(--or);stroke-width:3;stroke-linecap:round}.horizon{stroke:var(--or-sombre);stroke-width:1}
+#wso{fill:#fff3cf;stroke:var(--or);stroke-width:2}#wso.bas{fill:var(--w2)}
+.date{display:flex;flex-direction:column}.w-jour{font:600 60px/1 "El Messiri",serif!important;margin:auto 0 0;color:var(--or-clair)}.w-mois{font-size:18px;font-weight:600}
+
+.cap .jauge,.cap .dans{inset:26px 14px 8px;width:calc(100% - 28px);height:calc(100% - 34px)}
+@media (max-width:349px){.soleil>.doux{display:none}.w-jour{font-size:44px!important}.w-mois{font-size:16px}.w-moyen{font-size:25px}.w-heures b{font-size:14px}.widget .doux{font-size:13px}}
+
 /* prière */
 .priere{display:flex;align-items:center;gap:12px;min-height:62px;padding:0 14px;border-radius:14px}
 .priere .t{flex:1}.priere b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}

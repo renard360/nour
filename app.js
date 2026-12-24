@@ -355,11 +355,31 @@ async function vueAccueil() {
 }
 
 /* ---------- prière et qibla ---------- */
+/* prière précédente et prochaine, pour les jauges */
+function encadre(l, t = Date.now()) {
+  const j = jourDe(l.tz, t), tout = [-1, 0, 1].flatMap(n => { const h = horaires(l, plusJours(j, n)); return PRIERES.filter(p => p[0] !== 'sunrise').map(p => ({ k: p[0], n: p[1], t: +h[p[0]] })); });
+  const x = tout.findIndex(p => p.t > t); return [tout[x - 1], tout[x]];
+}
+const reste = ms => { const m = Math.max(0, Math.ceil(ms / 6e4)), h = Math.floor(m / 60); return h ? `${h} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 async function vuePriere() {
-  const l = await lieu(); let j = jourDe(l.tz); const auj = +j;
+  const l = await lieu(), q = qibla(l.la, l.lo); let j = jourDe(l.tz); const auj = +j, h0 = horaires(l, j), hj = dateHijri(j).split(' '), hw = Date.now() < +h0.isha ? h0 : horaires(l, plusJours(j, 1)); // après 'Icha, le widget montre demain
+  const T = 2 * Math.PI * 52, lever = +h0.sunrise, coucher = +h0.maghrib;
+  // courbe du soleil : 0 = lever, 1 = coucher ; elle déborde sous l'horizon de chaque côté
+  const cx = u => 10 + 130 * (u + .12) / 1.24, cy = u => 42 - 34 * Math.sin(Math.PI * u), pts = Array.from({ length: 63 }, (_, i) => { const u = -.12 + i / 50; return `${cx(u).toFixed(1)} ${cy(u).toFixed(1)}`; }).join('L');
+  const graduations = Array.from({ length: 36 }, (_, i) => `<path d="M60 ${i % 9 ? 9 : 6}V14" transform="rotate(${i * 10} 60 60)"/>`).join('');
   page.innerHTML = `<header class="tete"><h1>Prière</h1><a class="rond" href="#/reglages" aria-label="Réglages">${ico('gear')}</a></header>
-    <button class="lieu or">${ico('pin')}<span>${esc(l.nom)}${l.devine ? ', à confirmer' : ''}</span></button><div id="hj"></div>
-    <div class="rang" style="margin-top:20px"><a class="plein" href="#/qibla">Trouver la qibla</a><button class="vide" id="cal">Ajouter au calendrier</button></div>
+    <button class="lieu or">${ico('pin')}<span>${esc(l.nom)}${l.devine ? ', à confirmer' : ''}</span></button>
+    <div class="widgets">
+      <section class="widget large ciel-w" aria-label="Prochaine prière"><svg class="etoiles" viewBox="0 0 350 170" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${[[24, 30, 1], [70, 16, 1.4], [118, 44, .9], [160, 20, 1.1], [205, 52, 1.3], [246, 14, .9], [290, 38, 1.5], [326, 20, 1], [312, 78, 1], [186, 84, .8]].map(([x, y, a]) => `<circle cx="${x}" cy="${y}" r="${a}"/>`).join('')}</svg>
+        <div class="haut"><div><p class="etiquette">Prochaine prière</p><p class="w-nom" id="wn"></p></div><div class="droite"><p class="w-heure" id="wh"></p><p id="wr" role="timer"></p></div></div>
+        <div class="w-heures">${PRIERES.map(([k, n]) => `<div data-w="${k}">${ico('p-' + k)}<b>${heure(hw[k], l.tz)}</b><span>${n}</span></div>`).join('')}</div></section>
+      <section class="widget" aria-label="Temps restant"><svg class="jauge" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="fond"/><circle cx="60" cy="60" r="52" class="arc" id="wa" transform="rotate(-90 60 60)"/></svg><div class="dans"><span id="wi"></span><b id="wt"></b><span class="doux" id="wd"></span></div></section>
+      <a class="widget cap" href="#/qibla" aria-label="Qibla, ${Math.round(q)} degrés"><svg class="jauge" viewBox="0 0 120 120" aria-hidden="true"><g class="trait">${graduations}</g><text x="60" y="27">N</text><g transform="rotate(${q} 60 60)"><path d="M60 14l9 40h-18z" class="aiguille"/><path d="M60 106l9-40h-18z" class="contre"/></g><circle cx="60" cy="60" r="19" class="moyeu"/></svg><div class="dans"><b class="deg">${Math.round(q)}°</b></div><span class="coin">Qibla</span></a>
+      <section class="widget soleil" aria-label="Lever et coucher du soleil"><p class="etiquette">${ico('p-maghrib')}<span id="wsl"></span></p><p class="w-moyen" id="wsh"></p><svg viewBox="0 0 150 60" aria-hidden="true"><path d="M${pts}" class="courbe"/><path d="M4 42h142" class="horizon"/><circle r="6" id="wso"/></svg><p class="doux" id="wsb"></p></section>
+      <section class="widget date" aria-label="Date"><p class="etiquette">${esc(new Intl.DateTimeFormat('fr-FR', { weekday: 'long' }).format(j))}</p><p class="w-jour">${esc(hj[0] || j.getDate())}</p><p class="w-mois">${esc(hj.slice(1, -1).join(' '))}</p><p class="doux">${esc(hj.at(-1))}, ${esc(new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(j))}</p></section>
+    </div>
+    <section class="bloc"><h2>Horaires par jour</h2><div id="hj"></div></section>
+    <div class="rang" style="margin-top:20px"><button class="vide" id="cal">Ajouter au calendrier</button></div>
     <p class="source">Le calendrier de ton téléphone te prévient à chaque prière pendant 30 jours. Fajr et 'Icha à 12°, 'Asr selon l'école malikite. Tu peux ajuster chaque heure à ta mosquée dans les réglages.</p>`;
   const dessine = () => {
     const h = horaires(l, j), p = prochaine(l), nuit = +horaires(l, plusJours(j, 1)).fajr - h.maghrib;
@@ -368,7 +388,25 @@ async function vuePriere() {
       `<div class="priere mineure"><span class="t">Dernier tiers de la nuit</span><b>${heure(new Date(+h.maghrib + nuit * 2 / 3), l.tz)}</b></div>`;
     $$('[data-d]').forEach(b => b.onclick = () => { j = plusJours(j, +b.dataset.d); dessine(); });
   };
-  dessine(); $('.lieu').onclick = choisirVille; $('#cal').onclick = calendrier;
+  let cle = '';
+  const bat = () => {
+    if (!$('#wn')) return clearInterval(tic);
+    const t = Date.now(); if (+jourDe(l.tz, t) !== auj) { clearInterval(tic); return affiche(); }
+    const [av, ap] = encadre(l, t), part = (t - av.t) / (ap.t - av.t), dans = reste(ap.t - t);
+    $('#wr').textContent = `dans ${dans}`; $('#wt').textContent = dans; $('#wa').setAttribute('stroke-dasharray', `${T * (1 - part)} ${T}`);
+    if (cle !== ap.k + av.k) {
+      if (cle) return affiche(); cle = ap.k + av.k;
+      $('#wn').textContent = ap.n; $('#wh').textContent = heure(new Date(ap.t), l.tz); $('#wd').textContent = `avant ${ap.n}`; $('#wi').innerHTML = ico('p-' + ap.k);
+      $$('[data-w]').forEach(d => { d.classList.toggle('active', d.dataset.w === ap.k && +hw[d.dataset.w] === ap.t); d.classList.toggle('passee', +hw[d.dataset.w] <= t); });
+    }
+    $('.ciel-w').dataset.ciel = t < +h0.fajr || t >= +h0.isha ? 'nuit' : t < lever + 27e5 ? 'aube' : t < +h0.asr ? 'jour' : t < coucher - 27e5 ? 'apresmidi' : 'soir';
+    const u = Math.max(-.12, Math.min(1.12, (t - lever) / (coucher - lever))), o = $('#wso'); o.setAttribute('cx', cx(u)); o.setAttribute('cy', cy(u)); o.setAttribute('class', u >= 0 && u <= 1 ? 'haut' : 'bas');
+    const monte = t < lever, passe = t >= coucher, demain = passe ? horaires(l, plusJours(jourDe(l.tz, t), 1)) : null;
+    $('#wsl').textContent = monte || passe ? 'Lever' : 'Coucher'; $('#wsh').textContent = heure(monte ? h0.sunrise : passe ? demain.sunrise : h0.maghrib, l.tz);
+    $('#wsb').textContent = monte || passe ? `Coucher ${heure(passe ? demain.maghrib : h0.maghrib, l.tz)}` : `Lever ${heure(h0.sunrise, l.tz)}`;
+  };
+  dessine(); clearInterval(tic); bat(); tic = setInterval(bat, 1000);
+  $('.lieu').onclick = choisirVille; $('#cal').onclick = calendrier;
 }
 let arretBoussole = null;
 async function vueQibla() {
@@ -528,7 +566,7 @@ async function affiche() {
   retour = false;
 }
 addEventListener('hashchange', affiche);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !location.hash.replace(/^#\/?/, '')) affiche(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ['', 'priere'].includes(location.hash.replace(/^#\/?/, ''))) affiche(); });
 
 /* ---------- hors connexion ---------- */
 async function enregistre() {
