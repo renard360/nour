@@ -7,7 +7,7 @@ const MOTIF = '<svg class="motif" aria-hidden="true"><rect width="100%" height="
 const page = $('#page'), feuille = $('#feuille'), voile = $('#voile'), lecteur = $('#lecteur');
 
 /* ---------- état ---------- */
-const DEFAUT = { ar: true, ph: true, fr: true, simple: false, tAr: 30, tTx: 17, voix: 'Alafasy_128kbps', vitesse: 1, repete: 1, enchaine: false, lieu: null, ecarts: {}, hijri: 0, favoris: [], dernier: null, compte: {}, chapelet: { n: 0, but: 33, total: 0 }, exegese: 'k' };
+const DEFAUT = { ar: true, ph: true, fr: true, simple: false, tAr: 30, tTx: 17, voix: 'Alafasy_128kbps', vitesse: 1, repete: 1, enchaine: false, lieu: null, ecarts: {}, hijri: 0, favoris: [], dernier: null, compte: {}, chapelet: { n: 0, but: 33, total: 0 }, exegese: 'k', theme: 'sombre', recits: {} };
 let E = { ...DEFAUT };
 try { E = { ...DEFAUT, ...JSON.parse(localStorage.getItem('nour') || '{}') }; } catch { /* stockage indisponible */ }
 const garde = () => { try { localStorage.setItem('nour', JSON.stringify(E)); } catch { /* idem */ } };
@@ -27,13 +27,18 @@ const bloc = (ar, ph, fr) => `<p class="ar masquable" lang="ar">${esc(ar)}</p><p
 let minuteurAvis;
 function avis(t) { const a = $('#avis'); a.textContent = t; a.classList.add('vu'); clearTimeout(minuteurAvis); minuteurAvis = setTimeout(() => a.classList.remove('vu'), 2600); }
 
+const systemeClair = matchMedia('(prefers-color-scheme: light)');
 function applique() {
+  const clair = E.theme === 'clair' || E.theme === 'auto' && systemeClair.matches;
+  document.documentElement.dataset.theme = clair ? 'clair' : 'sombre';
   document.body.classList.toggle('sans-ar', !E.ar);
   document.body.classList.toggle('sans-ph', !E.ph);
   document.body.classList.toggle('sans-fr', !E.fr);
   document.documentElement.style.setProperty('--taille-ar', E.tAr + 'px');
   document.documentElement.style.setProperty('--taille-tx', E.tTx + 'px');
 }
+
+systemeClair.addEventListener?.('change', applique);
 
 /* ---------- feuille modale ---------- */
 let retourFocus;
@@ -373,7 +378,7 @@ async function vueQibla() {
     <svg class="boussole" viewBox="0 0 300 300" role="img" aria-label="La qibla est à ${Math.round(q)} degrés depuis le nord"><circle class="halo" cx="150" cy="150" r="148" fill="none" stroke="#f4dc9f" stroke-width="4"/>
       <g class="cadran"><circle cx="150" cy="150" r="138" fill="#0a1d14" stroke="#80662f"/>${traits}<text x="150" y="52">N</text><text x="253" y="155">E</text><text x="150" y="262">S</text><text x="47" y="155">O</text>
         <g transform="rotate(${q} 150 150)"><path d="M150 150V70" stroke="#d9b25f" stroke-width="3"/><path d="M136 60h28v26h-28z" fill="#05100b" stroke="#d9b25f" stroke-width="1.500"/><path d="M136 68h28" stroke="#f4dc9f" stroke-width="3"/><path d="M150 40l9 14h-18z" fill="#f4dc9f"/></g></g>
-      <circle cx="150" cy="150" r="6" fill="#d9b25f"/><path d="M150 0l7 12h-14z" fill="#f4ecd9"/></svg>
+      <circle cx="150" cy="150" r="6" fill="#d9b25f"/><path d="M150 0l7 12h-14z" fill="#d9b25f"/></svg>
     <h2 class="centre or" id="qe">${Math.round(q)} degrés depuis le nord</h2><p class="centre doux" id="qt" style="margin:6px 0 16px">Active la boussole puis tourne sur toi-même.</p><p class="centre"><button class="plein" id="qb">Activer la boussole</button></p>
     <p class="source">Pose le téléphone à plat, loin du métal et des aimants. Si l'aiguille saute, fais un huit dans l'air avec le téléphone.</p>`;
   $('.lieu').onclick = choisirVille;
@@ -434,26 +439,47 @@ function vueChapelet() {
 }
 
 /* ---------- prophètes ---------- */
+const EPOQUES = [['Les premiers temps', 'adam idris nouh'], ['Les peuples anciens', 'houd salih'], ['Ibrahim et sa famille', 'ibrahim lout ismail ishaq yaqoub youssouf'], ['L’endurance et la justice', 'ayyoub chouayb'], ['Moussa et ceux d’après lui', 'moussa haroun dhoulkifl dawoud soulayman ilyas alyasa younous'], ['Autour de Maryam', 'zakariyya yahya issa'], ['Le dernier prophète', 'muhammad']];
+const etapes = p => `${p.s.length} étape${p.s.length > 1 ? 's' : ''}`;
 async function vueProphetes() {
-  const d = await charge('prophetes');
-  page.innerHTML = `<header class="tete"><h1>Récits des prophètes</h1><a class="rond" href="#/reglages" aria-label="Réglages">${ico('gear')}</a></header><p class="doux">Chaque récit suit le Coran, avec ses versets. Les divergences donnent l'avis d'un grand exégète de chacune des quatre écoles, et celui d'At-Tabarî.</p>
-    <ul class="liste frise" style="margin-top:14px">${d.map((p, i) => `<li><a class="ligne" href="#/prophetes/${esc(p.id)}"><span class="num">${ico('star')}${i + 1}</span><span class="t"><strong>${esc(p.n)}</strong><span class="ph petit">${phon(p.a)}</span><span class="doux">${esc(p.l)}</span></span><span class="ar" lang="ar">${esc(p.ar.replace('ﷺ', ''))}</span></a></li>`).join('')}</ul>`;
+  const d = await charge('prophetes'), R = E.recits, lus = d.filter(p => R[p.id] >= p.s.length).length;
+  const suite = d.find(p => R[p.id] > 0 && R[p.id] < p.s.length) || d.find(p => !(R[p.id] >= p.s.length)), enCours = suite && R[suite.id] > 0;
+  page.innerHTML = `<header class="tete"><h1>Récits des prophètes</h1><a class="rond" href="#/reglages" aria-label="Réglages">${ico('gear')}</a></header>
+    ${suite ? `<a class="reprendre" href="#/prophetes/${esc(suite.id)}"><span class="t"><strong>${enCours ? 'Continuer' : 'Lire'} : ${esc(suite.n)}</strong>${enCours ? `Étape ${R[suite.id] + 1} sur ${suite.s.length}` : esc(suite.l)}</span>${ico('next')}</a>` : ''}
+    <p class="doux petit" style="margin-top:12px">${lus} récit${lus > 1 ? 's' : ''} lu${lus > 1 ? 's' : ''} sur ${d.length}</p>
+    ${EPOQUES.map(([t, ids]) => `<section class="bloc"><h2>${t}</h2><ul class="liste">${ids.split(' ').map(id => { const p = d.find(x => x.id === id), lu = R[id] >= p.s.length; return `<li><a class="ligne" href="#/prophetes/${id}"><span class="t"><strong>${esc(p.n)}</strong><span class="doux">${esc(p.l)}</span></span><span class="nom-ar"><span class="ar" lang="ar">${esc(p.ar.replace('ﷺ', ''))}</span><span class="ph petit">${phon(p.a)}</span></span><span class="etat ${lu ? 'lu' : ''}">${lu ? `${ico('check')}<span class="sr">Lu</span>` : ico('next')}</span></a></li>`; }).join('')}</ul></section>`).join('')}`;
 }
-const COULEURS = { Hanafite: '#5fb58c', Malikite: '#d9b25f', Chaféite: '#8fb6d9', Hanbalite: '#d98f6a' };
+const COULEURS = { Hanafite: '#3f9d72', Malikite: '#c79a3c', Chaféite: '#5f93c4', Hanbalite: '#cc7a50' };
 async function vueProphete(id) {
   const [d, idx] = await Promise.all([charge('prophetes'), charge('index')]), i = d.findIndex(p => p.id === id), p = d[i]; if (!p) return location.replace('#/prophetes');
-  const nomRef = ([s, a, b]) => `${idx[s - 1][1]} ${s}:${a}${b > a ? `-${b}` : ''}`;
-  page.innerHTML = `<div class="titre-sourate">${MOTIF}<div class="tete"><a class="rond" href="#/prophetes" aria-label="Retour aux récits">${ico('back')}</a></div><p class="ar" lang="ar">${esc(p.ar.replace('ﷺ', ''))}</p><h1>${esc(p.n)}</h1><p class="ph">${phon(p.a)}</p><p class="doux">${esc(p.l)}</p></div>
-    ${p.s.map(([t, x, r], k) => `<section class="recit"><h2>${esc(t)}</h2><p class="fr">${esc(x)}</p>${r.map(z => `<button class="vide" data-r="${z}" aria-expanded="false">${esc(nomRef(z))}</button><div class="versets" hidden></div>`).join(' ')}</section>`).join('')}
-    ${p.d.length ? `<section class="bloc"><h2>Divergences des savants</h2>${p.d.map(([q, a]) => `<div class="divergence"><h3>${esc(q)}</h3>${a.map(([e, t, ref]) => `<div class="avis-savant"><i style="--c:${COULEURS[e.split(' ')[0]] || '#a9bcab'}"></i><div><strong>${esc(e)}</strong>${esc(t)} <span class="doux petit">(sur ${esc(ref)})</span></div></div>`).join('')}</div>`).join('')}<p class="source">Avis résumés à partir des tafsirs arabes de chaque auteur. Les écoles sont des écoles de droit : l'avis est celui du savant cité, pas une position officielle de son école.</p></section>` : ''}
-    ${p.h.length ? `<section class="bloc"><h2>Hadiths</h2>${p.h.map(([n, t]) => { const c = t.length > 420; return `<div class="hadith"><strong class="or">Sahih Al-Boukhari, n° ${n}</strong><p class="fr">${esc(c ? t.slice(0, t.lastIndexOf(' ', 380)) + '…' : t)}</p>${c ? `<button class="vide suite" data-h="${n}">Lire en entier</button>` : ''}</div>`; }).join('')}<p class="source">Traduction française non officielle.</p></section>` : ''}
-    <div class="rang" style="justify-content:space-between;margin-top:28px">${i ? `<a class="vide" href="#/prophetes/${esc(d[i - 1].id)}">${ico('back')}${esc(d[i - 1].n)}</a>` : '<span></span>'}${d[i + 1] ? `<a class="vide" href="#/prophetes/${esc(d[i + 1].id)}">${esc(d[i + 1].n)}${ico('next')}</a>` : ''}</div>`;
-  page.onclick = async e => {
-    const h = e.target.closest('[data-h]'); if (h) { h.previousElementSibling.textContent = p.h.find(x => x[0] === +h.dataset.h)[1]; h.remove(); return; }
-    const b = e.target.closest('[data-r]'); if (!b) return; const z = b.nextElementSibling;
-    if (!z.innerHTML) { const [s, a, f] = b.dataset.r.split(',').map(Number); z.innerHTML = (await charge(`q${s}`)).slice(a - 1, f).map((v, k) => `<div class="v"><strong class="or">${s}:${a + k}</strong>${bloc(...v)}</div>`).join(''); }
-    z.hidden = !z.hidden; b.setAttribute('aria-expanded', !z.hidden);
+  const n = p.s.length, nomRef = ([s, a, b]) => `${idx[s - 1][1]} ${s}:${a}${b > a ? `-${b}` : ''}`;
+  let onglet = 'r', k = E.recits[id] >= n ? 0 : E.recits[id] || 0;
+  const tabs = [['r', 'Récit'], ...(p.d.length ? [['d', 'Savants']] : []), ...(p.h.length ? [['h', 'Hadiths']] : [])];
+  page.innerHTML = `<div class="titre-sourate compact">${MOTIF}<div class="tete"><a class="rond" href="#/prophetes" aria-label="Retour aux récits">${ico('back')}</a><div class="t"><h1>${esc(p.n)}</h1><p class="doux">${esc(p.l)}</p></div><div class="nom-ar"><span class="ar" lang="ar">${esc(p.ar.replace('ﷺ', ''))}</span><span class="ph petit">${phon(p.a)}</span></div></div><p class="bref">${esc(p.b)}</p></div>
+    ${tabs.length > 1 ? `<div class="colle"><div class="choix" role="tablist">${tabs.map(([c, t]) => `<button role="tab" data-o="${c}">${t}</button>`).join('')}</div></div>` : ''}<div id="zone" role="tabpanel"></div>`;
+  const recit = () => {
+    const [t, x, r] = p.s[k], fin = k === n - 1, suivant = d[i + 1];
+    return `<div class="etapes" aria-hidden="true">${p.s.map((_, e) => `<i class="${e <= k ? 'fait' : ''}"></i>`).join('')}</div><p class="doux petit">Étape ${k + 1} sur ${n}</p><h2 class="etape-titre" tabindex="-1">${esc(t)}</h2><p class="etape-texte">${esc(x)}</p>
+      <button class="vide" data-v aria-expanded="false">${ico('book')}<span>Lire les versets</span></button><p class="doux petit" style="margin-top:8px">${r.map(z => esc(nomRef(z))).join(', ')}</p><div class="versets" hidden></div>
+      <div class="pas-a-pas">${k ? `<button class="vide" data-e="-1">${ico('back')}Avant</button>` : '<span></span>'}${fin ? (suivant ? `<a class="plein" data-fin href="#/prophetes/${esc(suivant.id)}">Récit suivant : ${esc(suivant.n)}</a>` : '<a class="plein" data-fin href="#/prophetes">Tous les récits</a>') : `<button class="plein" data-e="1">Suite${ico('next')}</button>`}</div>`;
   };
+  const savants = () => p.d.map(([q, a, c], x) => `<details class="question" ${x ? '' : 'open'}><summary><h3>${esc(q)}</h3>${ico('next')}</summary><p class="clair"><strong>En clair</strong>${esc(c)}</p>${a.map(([e, t]) => { const [ec, nom] = e.includes('·') ? e.split('·').map(z => z.trim()) : ['', e]; return `<div class="avis-savant"><i style="--c:${COULEURS[ec] || '#8a9a8d'}"></i><div><strong>${esc(nom)}</strong>${ec ? `<span class="doux petit">École ${esc(ec.toLowerCase())}</span>` : '<span class="doux petit">Exégète, hors des quatre écoles</span>'}<p>${esc(t)}</p></div></div>`; }).join('')}<p class="source">À propos du verset ${esc([...new Set(a.map(z => z[2]))].join(', '))}</p></details>`).join('') + '<p class="source">Avis résumés à partir des tafsirs arabes de chaque auteur. C’est l’avis du savant cité, pas une position officielle de son école.</p>';
+  const hadiths = () => p.h.map(([no, t]) => { const c = t.length > 420; return `<div class="hadith"><strong class="or">Sahih Al-Boukhari, n° ${no}</strong><p class="fr">${esc(c ? t.slice(0, t.lastIndexOf(' ', 300)) + '…' : t)}</p>${c ? `<button class="vide suite" data-h="${no}">Lire en entier</button>` : ''}</div>`; }).join('') + '<p class="source">Traduction française non officielle.</p>';
+  const dessine = bouge => {
+    $$('[data-o]').forEach(b => b.setAttribute('aria-selected', b.dataset.o === onglet));
+    $('#zone').innerHTML = onglet === 'r' ? recit() : onglet === 'd' ? savants() : hadiths();
+    if (onglet === 'r') { const vu = k === n - 1 ? n : k; if (vu > (E.recits[id] || 0)) { E.recits[id] = vu; garde(); } }
+    if (bouge) { scrollTo(0, Math.min(scrollY, $('#zone').offsetTop - 70)); $('.etape-titre')?.focus({ preventScroll: true }); }
+  };
+  page.onclick = async e => {
+    const o = e.target.closest('[data-o]'); if (o) { onglet = o.dataset.o; dessine(true); return; }
+    const m = e.target.closest('[data-e]'); if (m) { k += +m.dataset.e; dessine(true); return; }
+    const h = e.target.closest('[data-h]'); if (h) { h.previousElementSibling.textContent = p.h.find(x => x[0] === +h.dataset.h)[1]; h.remove(); return; }
+    const v = e.target.closest('[data-v]'); if (!v) return; const z = $('.versets', page), r = p.s[k][2];
+    if (!z.innerHTML) { const h = (await Promise.all(r.map(async ([s, a, f]) => (await charge(`q${s}`)).slice(a - 1, f).map((x, q) => `<div class="v"><strong class="or">${esc(idx[s - 1][1])} ${s}:${a + q}</strong>${bloc(...x)}</div>`).join('')))).join(''); if (!z.isConnected) return; z.innerHTML = h; }
+    z.hidden = !z.hidden; v.setAttribute('aria-expanded', !z.hidden); $('span', v).textContent = z.hidden ? 'Lire les versets' : 'Masquer les versets';
+  };
+  dessine();
 }
 
 /* ---------- réglages ---------- */
@@ -463,13 +489,15 @@ function vueReglages() {
   const pas = (k, t, val) => `<div class="reglage"><span>${t}</span><span class="pas"><button data-p="${k}" data-d="-1" aria-label="${t}, moins">−</button><output>${val}</output><button data-p="${k}" data-d="1" aria-label="${t}, plus">+</button></span></div>`;
   const min = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)} min`;
   page.innerHTML = `<header class="tete"><button class="rond" id="ret" aria-label="Retour">${ico('back')}</button><h1>Réglages</h1></header>
-    <section><h2>Lecture</h2>${inter('ar', 'Afficher l’arabe')}${inter('ph', 'Afficher la phonétique')}${inter('fr', 'Afficher le français')}${inter('simple', 'Phonétique simplifiée, sans points ni signes')}${pas('tAr', 'Taille de l’arabe', E.tAr)}${pas('tTx', 'Taille du texte', E.tTx)}
+    <section><h2>Apparence</h2><div class="choix" role="group" aria-label="Apparence" style="margin-top:12px">${[['sombre', 'Sombre'], ['clair', 'Clair'], ['auto', 'Automatique']].map(([k, t]) => `<button data-th="${k}" aria-pressed="${E.theme === k}">${t}</button>`).join('')}</div></section>
+    <section class="bloc"><h2>Lecture</h2>${inter('ar', 'Afficher l’arabe')}${inter('ph', 'Afficher la phonétique')}${inter('fr', 'Afficher le français')}${inter('simple', 'Phonétique simplifiée, sans points ni signes')}${pas('tAr', 'Taille de l’arabe', E.tAr)}${pas('tTx', 'Taille du texte', E.tTx)}
       <div style="padding-top:12px">${bloc('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', 'Bismi llâhi r-raḥmâni r-raḥîm', 'Au nom d’Allah, le Tout Miséricordieux, le Très Miséricordieux')}</div></section>
     <section class="bloc"><h2>Écoute</h2><div class="reglage"><span>Récitateur</span><button class="vide" id="voix">${esc(nomVoix())}</button></div></section>
     <section class="bloc"><h2>Horaires de prière</h2><div class="reglage"><span>Ville</span><button class="vide" id="ville">${esc(E.lieu?.nom || 'Choisir')}</button></div><p class="source">Ajuste les heures pour suivre celles de ta mosquée.</p>${PRIERES.filter(p => p[0] !== 'sunrise').map(p => pas('e-' + p[0], p[1], min(E.ecarts[p[0]] || 0))).join('')}${pas('hijri', 'Date hégirienne', `${E.hijri > 0 ? '+' : E.hijri < 0 ? '−' : ''}${Math.abs(E.hijri)} j`)}</section>
     <section class="bloc"><h2>Lire la phonétique</h2><ul class="liste">${[['â, î, oû', 'Voyelle longue : tiens-la deux temps.'], ['ou', 'Comme dans « loup ».'], ['r', 'Roulé avec la langue.'], ['gh', 'Le « r » français, du fond de la gorge.'], ['kh', 'La « jota » espagnole.'], ['ḥ', 'Un « h » soufflé et serré, sans râcler.'], ['h', 'Expiré, comme dans l’anglais « house ».'], ['‘', 'La lettre ‘ayn : gorge serrée, avec la voix.'], ['’', 'Petit arrêt de la voix.'], ['th', 'L’anglais « think ».'], ['dh', 'L’anglais « this ».'], ['ch', 'Comme dans « chat ».'], ['q', 'Un « k » prononcé très en arrière.'], ['ṣ, ḍ, ṭ, ẓ', 'S, d, t, dh prononcés pleins, bouche arrondie.'], ['l-, r-, ch-…', 'L’article se lie au mot : r-raḥmân se lit « arrahmân » en liaison.']].map(([a, b]) => `<li class="reglage"><strong class="or" style="min-width:86px">${a}</strong><span style="flex:1">${b}</span></li>`).join('')}</ul><p class="source">La phonétique écrit la prononciation en s'arrêtant à la fin de chaque verset. Elle aide à lire, mais une écoute ou un professeur reste le meilleur guide.</p></section>
     <section class="bloc"><h2>Hors connexion</h2><p id="hl">${esc(horsLigne || 'Les textes s’enregistrent sur le téléphone quand l’application est installée. L’audio a besoin d’internet.')}</p></section>
     <section class="bloc"><h2>Sources</h2><ul class="liste">${[['Texte arabe', 'Coran, lecture Hafs, édition de Médine.'], ['Traduction', 'Muhammad Hamidullah.'], ['Phonétique', 'Calculée pour cette application à partir de l’arabe vocalisé.'], ['Ibn Kathir', 'Version française abrégée, numérisée.'], ['As-Saadi', 'Traduit de l’arabe par Claude pour 12 sourates.'], ['En bref', 'Al-Moukhtasar, Centre Tafsir.'], ['Dhikr', 'La Citadelle du musulman, Saïd Al-Qahtani.'], ['Hadiths', 'Sahih Al-Boukhari, traduction non officielle.'], ['Divergences', 'Tafsirs d’An-Nasafî, Al-Qourtoubî, Ibn Kathîr, Al-Baghawî, Ibn al-Jawzî et At-Tabarî.'], ['Récitations', 'EveryAyah.com.']].map(([a, b]) => `<li class="ligne"><span class="t"><strong>${a}</strong><span class="doux">${b}</span></span></li>`).join('')}</ul></section>`;
+  $$('[data-th]').forEach(b => b.onclick = () => { E.theme = b.dataset.th; garde(); applique(); redessine(`[data-th="${E.theme}"]`); });
   $('#ret').onclick = () => precedent ? history.back() : location.hash = '#/';
   $('#voix').onclick = () => choisirVoix(); $('#ville').onclick = choisirVille;
   $$('[data-k]').forEach(c => c.onchange = () => { const k = c.dataset.k; E[k] = c.checked; if (!E.ar && !E.ph && !E.fr) { E[k] = c.checked = true; avis('Garde au moins un texte affiché.'); } garde(); applique(); if (k === 'simple') redessine(); });
@@ -506,8 +534,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !l
 async function enregistre() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
   try {
-    await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
-    const c = await caches.open('nour-textes-1'), l = ['index', 'dhikr', 'prophetes', 'villes', ...Array.from({ length: 114 }, (_, i) => [`q${i + 1}`, `t${i + 1}`]).flat()].map(f => `d/${f}.json`);
+    const ancien = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (ancien && !P) location.reload(); }, { once: true });
+    await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); await navigator.serviceWorker.ready;
+    const c = await caches.open('nour-textes-2'), l = ['index', 'dhikr', 'prophetes', 'villes', ...Array.from({ length: 114 }, (_, i) => [`q${i + 1}`, `t${i + 1}`]).flat()].map(f => `d/${f}.json`);
     const reste = []; for (const f of l) if (!await c.match(f)) reste.push(f);
     let n = l.length - reste.length; const dit = t => { horsLigne = t; const z = $('#hl'); if (z) z.textContent = t; };
     await Promise.all(Array.from({ length: 6 }, async () => { while (reste.length) { await c.add(reste.shift()); dit(`Enregistrement des textes : ${++n} sur ${l.length}.`); } }));
