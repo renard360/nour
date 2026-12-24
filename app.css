@@ -216,6 +216,12 @@ input[type=range]{width:100%;accent-color:var(--or);height:32px}
 .cap .jauge,.cap .dans{inset:26px 14px 8px;width:calc(100% - 28px);height:calc(100% - 34px)}
 @media (max-width:349px){.soleil>.doux{display:none}.w-jour{font-size:44px!important}.w-mois{font-size:16px}.w-moyen{font-size:25px}.w-heures b{font-size:14px}.widget .doux{font-size:13px}}
 
+.marche{list-style:none;counter-reset:e;margin:20px 0;padding:0}
+.marche>li{counter-increment:e;position:relative;padding:0 0 24px 48px}
+.marche>li:before{content:counter(e);position:absolute;left:0;top:-3px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:600;background:var(--feuille);color:var(--or-clair)}
+.marche>li>strong{display:block;font-size:18px;margin-bottom:8px}
+textarea{width:100%;margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--or-sombre);background:var(--sapin);color:inherit;font:14px/1.4 ui-monospace,monospace}
+
 /* prière */
 .priere{display:flex;align-items:center;gap:12px;min-height:62px;padding:0 14px;border-radius:14px}
 .priere .t{flex:1}.priere b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}

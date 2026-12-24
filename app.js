@@ -378,6 +378,7 @@ async function vuePriere() {
       <section class="widget soleil" aria-label="Lever et coucher du soleil"><p class="etiquette">${ico('p-maghrib')}<span id="wsl"></span></p><p class="w-moyen" id="wsh"></p><svg viewBox="0 0 150 60" aria-hidden="true"><path d="M${pts}" class="courbe"/><path d="M4 42h142" class="horizon"/><circle r="6" id="wso"/></svg><p class="doux" id="wsb"></p></section>
       <section class="widget date" aria-label="Date"><p class="etiquette">${esc(new Intl.DateTimeFormat('fr-FR', { weekday: 'long' }).format(j))}</p><p class="w-jour">${esc(hj[0] || j.getDate())}</p><p class="w-mois">${esc(hj.slice(1, -1).join(' '))}</p><p class="doux">${esc(hj.at(-1))}, ${esc(new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(j))}</p></section>
     </div>
+    <a class="vide" href="#/widgets" style="width:100%;margin-top:14px">Mettre ces widgets sur l'écran d'accueil</a>
     <section class="bloc"><h2>Horaires par jour</h2><div id="hj"></div></section>
     <div class="rang" style="margin-top:20px"><button class="vide" id="cal">Ajouter au calendrier</button></div>
     <p class="source">Le calendrier de ton téléphone te prévient à chaque prière pendant 30 jours. Fajr et 'Icha à 12°, 'Asr selon l'école malikite. Tu peux ajuster chaque heure à ta mosquée dans les réglages.</p>`;
@@ -407,6 +408,46 @@ async function vuePriere() {
   };
   dessine(); clearInterval(tic); bat(); tic = setInterval(bat, 1000);
   $('.lieu').onclick = choisirVille; $('#cal').onclick = calendrier;
+}
+/* ---------- widgets de l'écran d'accueil (application Scriptable) ---------- */
+function scriptWidget(l) {
+  const site = new URL('./', location.href.split('#')[0]).href, C = { nom: l.nom, la: +l.la.toFixed(3), lo: +l.lo.toFixed(3), tz: l.tz, ecarts: E.ecarts, hijri: E.hijri, theme: E.theme, site };
+  return `// Noûr, widgets de prière. Colle ce script dans Scriptable.
+const C = ${JSON.stringify(C)};
+const fm = FileManager.local(), dossier = fm.documentsDirectory();
+async function code(nom, repere) {
+  const f = fm.joinPath(dossier, "nour-" + nom), la = fm.fileExists(f);
+  if (!la || config.runsInApp || Date.now() - fm.modificationDate(f) > 864e5) {
+    try {
+      const r = new Request(C.site + nom + "?" + Date.now()); r.timeoutInterval = 12;
+      const t = await r.loadString();
+      if (t.includes(repere)) fm.writeString(f, t);
+    } catch (e) { if (!la) throw new Error("Connecte-toi à internet pour la première ouverture."); }
+  }
+  const m = { exports: {} };
+  try { new Function("module", "exports", fm.readString(f))(m, m.exports); return m.exports; }
+  catch (e) { return importModule(f); }
+}
+const adhan = await code("adhan.umd.js", "PrayerTimes");
+const nour = await code("nour-widget.js", "NOUR-WIDGET");
+await nour.lance(C, adhan);
+`;
+}
+async function vueWidgets() {
+  const l = await lieu(), W = [['priere', 'Prochaine prière', 'moyen, le rectangle'], ['temps', 'Temps restant', 'petit'], ['qibla', 'Qibla', 'petit'], ['soleil', 'Soleil', 'petit'], ['date', 'Date', 'petit']];
+  page.innerHTML = `<header class="tete"><a class="rond" href="#/priere" aria-label="Retour">${ico('back')}</a><h1>Widgets iPhone</h1></header>
+    <p>Mets tes horaires sur l'écran d'accueil avec Scriptable, une application gratuite. L'installation se fait une seule fois.</p>
+    <ol class="marche"><li><strong>Vérifie ta ville</strong><button class="vide" id="ville">${ico('pin')}${esc(l.nom)}${l.devine ? ', à confirmer' : ''}</button></li>
+      <li><strong>Installe Scriptable</strong><a class="vide" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Ouvrir l'App Store</a></li>
+      <li><strong>Copie le script</strong><button class="plein" id="copie">${ico('copy')}Copier le script</button></li>
+      <li><strong>Colle-le dans Scriptable</strong><p>Touche + en haut à droite, puis colle. Touche le titre en haut et nomme-le « Nour ». Touche ensuite ▶ : une liste de widgets doit apparaître.</p></li>
+      <li><strong>Ajoute un widget</strong><p>Sur l'écran d'accueil, appuie longtemps sur un endroit vide, puis touche Modifier et Ajouter un widget. Cherche Scriptable et choisis la taille.</p></li>
+      <li><strong>Choisis lequel afficher</strong><p>Appuie longtemps sur le widget, puis touche Modifier le widget. Dans Script, choisis Nour. Dans Parameter, écris un de ces mots :</p>
+        <ul class="liste">${W.map(([m, n, t]) => `<li class="reglage"><span><strong class="or">${m}</strong><br><span class="doux petit">${n}, format ${t}</span></span><button class="rond" data-m="${m}" aria-label="Copier le mot ${m}">${ico('copy')}</button></li>`).join('')}</ul></li></ol>
+    <p class="source">Recommence les étapes 5 et 6 pour chaque widget. Si tu changes de ville, d'ajustement ou d'apparence, copie à nouveau le script et remplace l'ancien. Sur l'écran d'accueil, la qibla montre un angle fixe depuis le nord : elle ne tourne pas avec le téléphone. L'iPhone décide du moment où les widgets se mettent à jour, mais le compte à rebours avance tout seul.</p>`;
+  const copie = (t, m) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => avis(m), () => { ouvre('Copie à la main', '<p>Sélectionne tout le texte, puis copie-le.</p><textarea id="zt" readonly rows="14"></textarea>'); $('#zt').value = t; $('#zt').select(); });
+  $('#ville').onclick = choisirVille; $('#copie').onclick = () => copie(scriptWidget(l), 'Script copié');
+  $$('[data-m]').forEach(b => b.onclick = () => copie(b.dataset.m, `« ${b.dataset.m} » copié`));
 }
 let arretBoussole = null;
 async function vueQibla() {
@@ -549,8 +590,8 @@ function redessine(cible) { const y = scrollY; vueReglages(); scrollTo(0, y); if
 
 /* ---------- navigation ---------- */
 const ONGLETS = [['', 'Accueil', 'home'], ['coran', 'Coran', 'book'], ['priere', 'Prière', 'sun'], ['dhikr', 'Dhikr', 'beads'], ['prophetes', 'Récits', 'scroll']];
-const PARENT = { s: 'coran', favoris: 'coran', qibla: 'priere', chapelet: 'dhikr' };
-const VUES = { '': vueAccueil, coran: vueCoran, s: vueSourate, favoris: vueFavoris, priere: vuePriere, qibla: vueQibla, dhikr: n => n ? vueInvocations(n) : vueDhikr(), chapelet: vueChapelet, prophetes: id => id ? vueProphete(id) : vueProphetes(), reglages: vueReglages };
+const PARENT = { s: 'coran', favoris: 'coran', qibla: 'priere', widgets: 'priere', chapelet: 'dhikr' };
+const VUES = { '': vueAccueil, coran: vueCoran, s: vueSourate, favoris: vueFavoris, priere: vuePriere, qibla: vueQibla, widgets: vueWidgets, dhikr: n => n ? vueInvocations(n) : vueDhikr(), chapelet: vueChapelet, prophetes: id => id ? vueProphete(id) : vueProphetes(), reglages: vueReglages };
 const positions = new Map(); let courant = null, precedent = null, retour = false;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 addEventListener('popstate', () => { retour = true; });
