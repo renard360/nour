@@ -148,41 +148,77 @@ async function calendrier() {
 }
 
 /* ---------- audio ---------- */
-const VOIX = [['Alafasy_128kbps', 'Mishary Al-Afasy'], ['Abdul_Basit_Murattal_192kbps', 'Abdul Basit, mourattal'], ['Abdul_Basit_Mujawwad_128kbps', 'Abdul Basit, moujawwad'], ['Abdurrahmaan_As-Sudais_192kbps', 'Abdourrahman As-Soudais'], ['Saood_ash-Shuraym_128kbps', 'Saoud Ach-Chouraym'], ['MaherAlMuaiqly128kbps', "Maher Al-Mou'ayqly"], ['Yasser_Ad-Dussary_128kbps', 'Yasser Ad-Dossary'], ['Husary_128kbps', 'Mahmoud Khalil Al-Housary'], ['Husary_128kbps_Mujawwad', 'Al-Housary, moujawwad'], ['Husary_Muallim_128kbps', 'Al-Housary, pour apprendre'], ['Minshawy_Murattal_128kbps', 'Al-Minchawi, mourattal'], ['Minshawy_Mujawwad_192kbps', 'Al-Minchawi, moujawwad'], ['Ghamadi_40kbps', "Sa'd Al-Ghamidi"], ['ahmed_ibn_ali_al_ajamy_128kbps', "Ahmed Al-'Ajmi"], ['Abu_Bakr_Ash-Shaatree_128kbps', 'Abou Bakr Ach-Chatri'], ['Hani_Rifai_192kbps', "Hani Ar-Rifa'i"], ['Hudhaify_128kbps', "'Ali Al-Houdhayfi"], ['Nasser_Alqatami_128kbps', 'Nasser Al-Qatami'], ['Fares_Abbad_64kbps', "Fares 'Abbad"], ['Muhammad_Ayyoub_128kbps', 'Mouhammad Ayyoub'], ['Muhammad_Jibreel_128kbps', 'Mouhammad Jibril'], ['Abdullaah_3awwaad_Al-Juhaynee_128kbps', "'Abdoullah Al-Jouhani"], ['Salah_Al_Budair_128kbps', 'Salah Al-Boudayr'], ['Abdullah_Basfar_192kbps', "'Abdoullah Basfar"], ['Abdullah_Matroud_128kbps', "'Abdoullah Matroud"], ['Muhsin_Al_Qasim_192kbps', 'Mouhsin Al-Qasim'], ['Salaah_AbdulRahman_Bukhatir_128kbps', 'Salah Boukhatir'], ['Mohammad_al_Tablaway_128kbps', 'Mouhammad At-Tablawi'], ['mahmoud_ali_al_banna_32kbps', "Mahmoud 'Ali Al-Banna"], ['Ali_Jaber_64kbps', "'Ali Jaber"], ['Khaalid_Abdullaah_al-Qahtaanee_192kbps', 'Khalid Al-Qahtani'], ['khalefa_al_tunaiji_64kbps', 'Khalifa At-Tounayji'], ['Sahl_Yassin_128kbps', 'Sahl Yassin']];
-const nomVoix = () => VOIX.find(v => v[0] === E.voix)?.[1] || '';
+/* dossier everyayah.com (verset par verset), nom, lecture et dossier mp3quran.net (sourate d'un seul tenant) */
+const VOIX = [['Alafasy_128kbps', 'Mishary Al-Afasy', 123, 'mishary-alafasy/r1'], ['Abdul_Basit_Murattal_192kbps', 'Abdul Basit, mourattal', 53, 'abdulbasit-abdulsamad/r3'], ['Abdul_Basit_Mujawwad_128kbps', 'Abdul Basit, moujawwad', 51, 'abdulbasit-abdulsamad/r1'], ['Abdurrahmaan_As-Sudais_192kbps', 'Abdourrahman As-Soudais', 54, 'abdulrahman-sudais/r1'], ['Saood_ash-Shuraym_128kbps', 'Saoud Ach-Chouraym', 31, 'saud-shuraim/r1'], ['MaherAlMuaiqly128kbps', "Maher Al-Mou'ayqly", 102, 'maher-muaiqly/r1'], ['Yasser_Ad-Dussary_128kbps', 'Yasser Ad-Dossary', 92, 'yasser-dosari/r1'], ['Husary_128kbps', 'Mahmoud Khalil Al-Housary', 118, 'mahmoud-husary/r1'], ['Husary_128kbps_Mujawwad', 'Al-Housary, moujawwad', 119, 'mahmoud-husary/r2'], ['Husary_Muallim_128kbps', 'Al-Housary, pour apprendre', 332, 'mahmoud-husary/r6'], ['Minshawy_Murattal_128kbps', 'Al-Minchawi, mourattal', 112, 'muhammad-minshawi/r1'], ['Minshawy_Mujawwad_192kbps', 'Al-Minchawi, moujawwad', 113, 'muhammad-minshawi/r2'], ['Ghamadi_40kbps', "Sa'd Al-Ghamidi", 30, 'saad-ghamdi/r1'], ['ahmed_ibn_ali_al_ajamy_128kbps', "Ahmed Al-'Ajmi", 5, 'ahmad-ajmi/r1'], ['Abu_Bakr_Ash-Shaatree_128kbps', 'Abou Bakr Ach-Chatri', 4, 'abubakr-shatri/r1'], ['Hani_Rifai_192kbps', "Hani Ar-Rifa'i", 89, 'hani-rifai/r1'], ['Hudhaify_128kbps', "'Ali Al-Houdhayfi", 74, 'ali-hudhaifi/r1'], ['Nasser_Alqatami_128kbps', 'Nasser Al-Qatami', 86, 'nasser-qatami/r1'], ['Fares_Abbad_64kbps', "Fares 'Abbad", 81, 'fares-abbad/r1'], ['Muhammad_Ayyoub_128kbps', 'Mouhammad Ayyoub', 109, 'muhammad-ayyub/r1'], ['Muhammad_Jibreel_128kbps', 'Mouhammad Jibril', 111, 'muhammad-jibreel/r1'], ['Abdullaah_3awwaad_Al-Juhaynee_128kbps', "'Abdoullah Al-Jouhani", 62, 'abdullah-juhani/r1'], ['Salah_Al_Budair_128kbps', 'Salah Al-Boudayr', 43, 'salah-budair/r1'], ['Abdullah_Basfar_192kbps', "'Abdoullah Basfar", 60, 'abdullah-basfar/r1'], ['Abdullah_Matroud_128kbps', "'Abdoullah Matroud", 59, 'abdullah-matrood/r1'], ['Muhsin_Al_Qasim_192kbps', 'Mouhsin Al-Qasim', 67, 'abdulmohsen-qasim/r1'], ['Salaah_AbdulRahman_Bukhatir_128kbps', 'Salah Boukhatir', 46, 'salah-bukhatir/r1'], ['Mohammad_al_Tablaway_128kbps', 'Mouhammad At-Tablawi', 106, 'muhammad-tablawi/r1'], ['mahmoud_ali_al_banna_32kbps', "Mahmoud 'Ali Al-Banna", 121, 'mahmoud-banna/r1'], ['Ali_Jaber_64kbps', "'Ali Jaber", 76, 'ali-jaber/r1'], ['Khaalid_Abdullaah_al-Qahtaanee_192kbps', 'Khalid Al-Qahtani', 21, 'khalid-qahtani/r1'], ['khalefa_al_tunaiji_64kbps', 'Khalifa At-Tounayji', 24, 'khalifa-tunaiji/r1'], ['Sahl_Yassin_128kbps', 'Sahl Yassin', 32, 'sahl-yassin/r1']];
+const voix = () => VOIX.find(v => v[0] === E.voix) || VOIX[0], nomVoix = () => voix()[1];
 const trois = n => String(n).padStart(3, '0');
 const adresse = (s, v) => `https://everyayah.com/data/${E.voix}/${trois(s)}${trois(v)}.mp3`;
 const son = new Audio(), avance = new Audio(); son.preload = avance.preload = 'auto';
-let P = null; // { s, v, tout, tour, n, nom } ; v = 0 pour la basmala d'ouverture
+let P = null; // { s, v, tout, tour, n, nom, flux, secours } ; v = 0 pour l'ouverture
+let essai = 0; // numéro du dernier lancement, pour ignorer les erreurs d'un son déjà remplacé
+/* Sourate entière : un seul enregistrement continu. t = début de chaque verset, p = longs silences à raccourcir, en secondes. */
+async function minutages(s) {
+  const [d, p] = (await charge(`m${voix()[2]}`))[s - 1]; let x = 0;
+  return { url: `https://cdn.mp3quran.net/audio/${voix()[3]}/${trois(s)}.mp3`, t: [0, ...d.map(e => (x += e) / 100)], p: p.map(([, a, l]) => [a / 100, (a + l) / 100]) };
+}
 async function joue(s, v, tout) {
   const idx = await charge('index');
   P = { s, v: tout && v === 1 && s !== 1 && s !== 9 ? 0 : v, tout, tour: 1, n: idx[s - 1][4], nom: idx[s - 1][1] };
-  lance();
+  return lance();
 }
-function lance() {
-  son.src = P.v ? adresse(P.s, P.v) : adresse(1, 1);
+async function lance() {
+  const moi = P, n = ++essai; let flux = null;
+  if (P.tout && !P.secours) { try { flux = await minutages(P.s); } catch { /* minutages indisponibles : verset par verset */ } if (n !== essai || P !== moi) return; }
+  P.flux = flux;
+  if (flux) {
+    if (son.getAttribute('src') !== flux.url) son.src = flux.url;
+    place(flux.t[P.v]);
+  } else {
+    son.src = P.v ? adresse(P.s, P.v) : adresse(1, 1);
+    if (P.tout && P.v < P.n) avance.src = adresse(P.s, P.v + 1);
+  }
   son.playbackRate = son.defaultPlaybackRate = +E.vitesse;
-  son.play().catch(e => { if (e.name === 'NotSupportedError' || e.name === 'NetworkError') panne(); });
-  if (P.tout && P.v < P.n) avance.src = adresse(P.s, P.v + 1);
+  son.play().catch(e => { if (n === essai && (e.name === 'NotSupportedError' || e.name === 'NetworkError')) echec(); });
+  presente();
+}
+/* se placer dans l'enregistrement, même s'il n'est pas encore chargé */
+let cible = null;
+function place(t) { if (son.readyState) { cible = null; son.currentTime = t; } else cible = t; }
+son.onloadedmetadata = () => { if (cible !== null) { const t = cible; cible = null; if (t) son.currentTime = t; } };
+function presente() {
   if ('mediaSession' in navigator && window.MediaMetadata) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: P.v ? `${P.nom}, verset ${P.v}` : P.nom, artist: nomVoix(), album: 'Noûr', artwork: [{ src: new URL('icon-512.png', location.href).href, sizes: '512x512', type: 'image/png' }] });
   }
   if (P.v) { E.dernier = { s: P.s, v: P.v }; garde(); }
   marque(true); dessineLecteur();
 }
+/* suit la lecture continue : verset en cours, répétitions, longs silences raccourcis */
+function suit() {
+  if (!P?.flux || cible !== null || son.seeking || son.paused) return;
+  const { t, p } = P.flux, x = son.currentTime, fin = P.v < P.n ? t[P.v + 1] : Infinity;
+  if (x >= fin - .06) {
+    if (P.v && !P.tout) { son.pause(); son.currentTime = t[P.v]; return; }
+    if (P.v && P.tour < E.repete) { P.tour++; son.currentTime = t[P.v]; return; }
+    if (x >= fin) { let v = P.v; while (v < P.n && x >= t[v + 1]) v++; P.v = v; P.tour = 1; presente(); }
+  }
+  const q = p.find(([a, b]) => x >= a && x < b - .15); if (q) son.currentTime = q[1];
+}
+setInterval(suit, 40);
+function echec() { if (P?.flux) { P.secours = true; lance(); } else panne(); }
 function panne() { son.pause(); if (P) avis('Audio indisponible. Vérifie ta connexion ou essaie un autre récitateur.'); dessineLecteur(); }
 function saute(d) { if (!P) return; const v = P.v + d; if (v < 1 || v > P.n) return; P.v = v; P.tour = 1; lance(); }
-function arrete() { P = null; son.pause(); son.removeAttribute('src'); marque(); dessineLecteur(); }
+function arrete() { P = null; essai++; son.pause(); son.removeAttribute('src'); marque(); dessineLecteur(); }
 son.onended = () => {
   if (!P) return;
-  if (P.v && P.tour < E.repete) { P.tour++; son.currentTime = 0; son.play(); return; }
-  if (P.tout && P.v < P.n) { P.v++; P.tour = 1; lance(); return; }
+  if (P.v && P.tour < E.repete) { P.tour++; son.currentTime = P.flux ? P.flux.t[P.v] : 0; son.play(); return; }
+  if (!P.flux && P.tout && P.v < P.n) { P.v++; P.tour = 1; lance(); return; }
   if (P.tout && E.enchaine && P.s < 114) { joue(P.s + 1, 1, true); return; }
+  if (P.flux) { P.v = P.s === 1 || P.s === 9 ? 1 : 0; P.tour = 1; son.currentTime = P.flux.t[P.v]; }
   dessineLecteur();
 };
 son.onplay = son.onpause = () => dessineLecteur();
-son.onerror = () => { if (P && son.getAttribute('src')) panne(); };
-son.ontimeupdate = () => { const a = $('#avance'); if (a && P) a.style.width = 100 * (P.tout ? (Math.max(0, P.v - 1) + (P.v ? son.currentTime / (son.duration || 1) : 0)) / P.n : son.currentTime / (son.duration || 1)) + '%'; };
+son.onerror = () => { if (P && son.getAttribute('src')) echec(); };
+son.ontimeupdate = () => { suit(); const a = $('#avance'), x = son.currentTime / (son.duration || 1); if (a && P) a.style.width = 100 * (P.tout && !P.flux ? (Math.max(0, P.v - 1) + (P.v ? x : 0)) / P.n : x) + '%'; };
 if ('mediaSession' in navigator) for (const [a, f] of [['play', () => son.play()], ['pause', () => son.pause()], ['nexttrack', () => saute(1)], ['previoustrack', () => saute(-1)]]) { try { navigator.mediaSession.setActionHandler(a, f); } catch { /* action non gérée */ } }
 function marque(suivre) {
   $$('.verset.lu').forEach(x => x.classList.remove('lu'));
@@ -219,7 +255,7 @@ function grandLecteur() {
       <label class="reglage"><span>Enchaîner la sourate suivante</span><input type="checkbox" data-e ${E.enchaine ? 'checked' : ''}></label>`;
     $('input[type=range]', g).onchange = e => { P.v = +e.target.value; P.tour = 1; lance(); };
     $$('[data-c]', g).forEach(b => b.onclick = () => b.dataset.c === 'p' ? bascule() : saute(+b.dataset.c));
-    $$('[data-m]', g).forEach(b => b.onclick = () => { P.tout = b.dataset.m === '1'; dessine(); });
+    $$('[data-m]', g).forEach(b => b.onclick = () => { P.tout = b.dataset.m === '1'; if (P.tout && !P.flux) { P.secours = false; lance(); } dessine(); });
     $$('[data-r]', g).forEach(b => b.onclick = () => { E.repete = Math.min(20, Math.max(1, E.repete + +b.dataset.r)); garde(); dessine(); });
     $$('[data-s]', g).forEach(b => b.onclick = () => { E.vitesse = Math.min(1.5, Math.max(.5, +E.vitesse + .25 * b.dataset.s)); son.playbackRate = E.vitesse; garde(); dessine(); });
     $('[data-e]', g).onchange = e => { E.enchaine = e.target.checked; garde(); };
@@ -230,7 +266,7 @@ function grandLecteur() {
 function choisirVoix(apres) {
   surFeuille = null;
   ouvre('Récitateurs', `<ul class="liste">${VOIX.map(([d, n]) => `<li><button class="ligne" data-d="${esc(d)}" aria-pressed="${d === E.voix}"><span class="t"><strong>${esc(n)}</strong></span>${d === E.voix ? `<span class="or">${ico('check')}</span>` : ''}</button></li>`).join('')}</ul>`);
-  $$('[data-d]', feuille).forEach(b => b.onclick = () => { E.voix = b.dataset.d; garde(); if (P) { P.tour = 1; lance(); } if (apres) apres(); else { ferme(); affiche(); } });
+  $$('[data-d]', feuille).forEach(b => b.onclick = () => { E.voix = b.dataset.d; garde(); if (P) { P.tour = 1; P.secours = false; lance(); } if (apres) apres(); else { ferme(); affiche(); } });
 }
 
 /* ---------- Coran ---------- */
@@ -575,7 +611,7 @@ function vueReglages() {
     <section class="bloc"><h2>Horaires de prière</h2><div class="reglage"><span>Ville</span><button class="vide" id="ville">${esc(E.lieu?.nom || 'Choisir')}</button></div><p class="source">Ajuste les heures pour suivre celles de ta mosquée.</p>${PRIERES.filter(p => p[0] !== 'sunrise').map(p => pas('e-' + p[0], p[1], min(E.ecarts[p[0]] || 0))).join('')}${pas('hijri', 'Date hégirienne', `${E.hijri > 0 ? '+' : E.hijri < 0 ? '−' : ''}${Math.abs(E.hijri)} j`)}</section>
     <section class="bloc"><h2>Lire la phonétique</h2><ul class="liste">${[['â, î, oû', 'Voyelle longue : tiens-la deux temps.'], ['ou', 'Comme dans « loup ».'], ['r', 'Roulé avec la langue.'], ['gh', 'Le « r » français, du fond de la gorge.'], ['kh', 'La « jota » espagnole.'], ['ḥ', 'Un « h » soufflé et serré, sans râcler.'], ['h', 'Expiré, comme dans l’anglais « house ».'], ['‘', 'La lettre ‘ayn : gorge serrée, avec la voix.'], ['’', 'Petit arrêt de la voix.'], ['th', 'L’anglais « think ».'], ['dh', 'L’anglais « this ».'], ['ch', 'Comme dans « chat ».'], ['q', 'Un « k » prononcé très en arrière.'], ['ṣ, ḍ, ṭ, ẓ', 'S, d, t, dh prononcés pleins, bouche arrondie.'], ['l-, r-, ch-…', 'L’article se lie au mot : r-raḥmân se lit « arrahmân » en liaison.']].map(([a, b]) => `<li class="reglage"><strong class="or" style="min-width:86px">${a}</strong><span style="flex:1">${b}</span></li>`).join('')}</ul><p class="source">La phonétique écrit la prononciation en s'arrêtant à la fin de chaque verset. Elle aide à lire, mais une écoute ou un professeur reste le meilleur guide.</p></section>
     <section class="bloc"><h2>Hors connexion</h2><p id="hl">${esc(horsLigne || 'Les textes s’enregistrent sur le téléphone quand l’application est installée. L’audio a besoin d’internet.')}</p></section>
-    <section class="bloc"><h2>Sources</h2><ul class="liste">${[['Texte arabe', 'Coran, lecture Hafs, édition de Médine.'], ['Traduction', 'Muhammad Hamidullah.'], ['Phonétique', 'Calculée pour cette application à partir de l’arabe vocalisé.'], ['Ibn Kathir', 'Version française abrégée, numérisée.'], ['As-Saadi', 'Traduit de l’arabe par Claude pour 12 sourates.'], ['En bref', 'Al-Moukhtasar, Centre Tafsir.'], ['Dhikr', 'La Citadelle du musulman, Saïd Al-Qahtani.'], ['Hadiths', 'Sahih Al-Boukhari, traduction non officielle.'], ['Divergences', 'Tafsirs d’An-Nasafî, Al-Qourtoubî, Ibn Kathîr, Al-Baghawî, Ibn al-Jawzî et At-Tabarî.'], ['Récitations', 'EveryAyah.com.']].map(([a, b]) => `<li class="ligne"><span class="t"><strong>${a}</strong><span class="doux">${b}</span></span></li>`).join('')}</ul></section>`;
+    <section class="bloc"><h2>Sources</h2><ul class="liste">${[['Texte arabe', 'Coran, lecture Hafs, édition de Médine.'], ['Traduction', 'Muhammad Hamidullah.'], ['Phonétique', 'Calculée pour cette application à partir de l’arabe vocalisé.'], ['Ibn Kathir', 'Version française abrégée, numérisée.'], ['As-Saadi', 'Traduit de l’arabe par Claude pour 12 sourates.'], ['En bref', 'Al-Moukhtasar, Centre Tafsir.'], ['Dhikr', 'La Citadelle du musulman, Saïd Al-Qahtani.'], ['Hadiths', 'Sahih Al-Boukhari, traduction non officielle.'], ['Divergences', 'Tafsirs d’An-Nasafî, Al-Qourtoubî, Ibn Kathîr, Al-Baghawî, Ibn al-Jawzî et At-Tabarî.'], ['Récitations', 'MP3Quran.net pour les sourates entières, EveryAyah.com pour les versets seuls.']].map(([a, b]) => `<li class="ligne"><span class="t"><strong>${a}</strong><span class="doux">${b}</span></span></li>`).join('')}</ul></section>`;
   $$('[data-th]').forEach(b => b.onclick = () => { E.theme = b.dataset.th; garde(); applique(); redessine(`[data-th="${E.theme}"]`); });
   $('#ret').onclick = () => precedent ? history.back() : location.hash = '#/';
   $('#voix').onclick = () => choisirVoix(); $('#ville').onclick = choisirVille;
@@ -623,4 +659,4 @@ async function enregistre() {
     dit('Tous les textes sont enregistrés : ils s’ouvrent sans internet. L’audio a besoin d’une connexion.');
   } catch (e) { console.warn('hors connexion', e); }
 }
-applique(); affiche().then(() => setTimeout(enregistre, 1500));
+applique(); affiche().then(() => { charge(`m${voix()[2]}`).catch(() => {}); setTimeout(enregistre, 1500); });
